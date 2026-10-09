@@ -9,15 +9,19 @@ from settings import BLOCK_COLOR
 
 
 class Block:
-    def __init__(self, rect, color=BLOCK_COLOR, texture=None):
+    def __init__(self, rect, color=BLOCK_COLOR, texture=None, hp=None):
         # rect — AABB (axis-aligned bounding box). Используется для
         # быстрой проверки «может ли вообще быть столкновение» (broadphase).
         # Для прямоугольных блоков это и есть реальная форма.
         # Для круглых — квадрат, описывающий круг.
+
         self.rect = pygame.Rect(rect)
         self.color = color        # фолбэк-цвет, если нет текстуры
         self.texture = texture    # имя файла в textures/ или None
         self.solid = True         # можно ли сквозь него пролетать (пока всегда True)
+
+        self.hp = hp
+        self.max_hp = hp
 
     def collide_circle(self, circle):
         """Абстрактный метод. Должен вернуть (normal, penetration)
@@ -33,8 +37,32 @@ class Block:
         """
         return None
 
+    def is_alive(self):
+        # Неуязвимый блок всегда жив. Обычный — пока hp > 0.
+        return self.hp is None or self.hp > 0
+
+    def on_hit(self, damage, impact_dir=None):
+        """Вызывается физикой при столкновении снаряда с блоком.
+        impact_dir — единичный Vector2, направленный ОТ снаряда к блоку
+        (т.е. куда блок «толкает» удар). Может быть None, если направление
+        не определено. Возвращает True, если блок ещё жив."""
+        if self.hp is None:
+            return True
+        self.hp -= damage
+        return self.hp > 0
+
+    def update(self, dt):
+        """Блоки по умолчанию статичны. Слайм переопределит для анимации."""
+        pass
+
     def draw(self, surface):
         raise NotImplementedError
+
+    def on_turn(self, room):
+        """Вызывается комнатой при наступлении хода врагов.
+        По умолчанию — ничего. Слайм, зомби и другие переопределяют.
+        Room не знает, кто именно отреагирует, — просто шлёт сигнал."""
+        pass
 
 
 class RectBlock(Block):

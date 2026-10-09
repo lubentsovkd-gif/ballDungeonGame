@@ -26,10 +26,15 @@ class Hero:
         # Зачем: чтобы шары вылетали друг за другом с задержкой, а не веером.
         self.spawn_queue = []
 
+    def all_balls_home(self):
+        """Все снаряды «в руке»: ни в полёте, ни в очереди на спавн."""
+        return (self.balls_in_hero == self.max_balls
+                and not self.projectiles
+                and not self.spawn_queue)
+
     def can_shoot(self):
-        # Стрелять можно только если ВСЕ снаряды вернулись (в руке) и
-        # в очереди не осталось ничего дожидающегося.
-        return self.balls_in_hero == self.max_balls and not self.spawn_queue
+        # Стрелять можно только когда все вернулись — тот же критерий.
+        return self.all_balls_home()
 
     def shoot(self, direction):
         if not self.can_shoot():

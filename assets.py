@@ -15,15 +15,6 @@ import sys
 from pathlib import Path
 import pygame
 
-# Путь до папки с текстурами. Path(__file__) — путь до этого файла,
-# .parent — папка, где он лежит (корень проекта), / "textures" — подпапка.
-TEXTURES_DIR = Path(__file__).parent / "textures"
-
-# Кэш: (имя_файла, размер) -> Surface (или None, если файл не найден).
-# Без кэша мы бы грузили 4000x4000 картинку и ресайзили её каждый кадр —
-# это убило бы FPS.
-_cache = {}
-
 def resource_path(relative_path):
     """Возвращает абсолютный путь к ресурсу, учитывая, запущены мы как .exe или нет."""
     try:
@@ -35,6 +26,14 @@ def resource_path(relative_path):
 
     return os.path.join(base_path, relative_path)
 
+# Путь до папки с текстурами. Path(__file__) — путь до этого файла,
+# .parent — папка, где он лежит (корень проекта), / "textures" — подпапка.
+TEXTURES_DIR = Path(__file__).parent / "textures"
+
+# Кэш: (имя_файла, размер) -> Surface (или None, если файл не найден).
+# Без кэша мы бы грузили 4000x4000 картинку и ресайзили её каждый кадр —
+# это убило бы FPS.
+_cache = {}
 
 def image(name, size=None):
     """Загрузить текстуру из textures/. Кэшируется по (name, size).
@@ -52,3 +51,13 @@ def image(name, size=None):
             surf = pygame.transform.smoothscale(surf, size)
         _cache[key] = surf
     return _cache[key]
+
+_fonts = {}
+
+def font(size):
+    """Кэшированный системный шрифт. SysFont сам находит подходящий
+    системный шрифт по имени None — обычно это дефолт pygame.
+    Создание шрифта — не бесплатное, поэтому кэшируем."""
+    if size not in _fonts:
+        _fonts[size] = pygame.font.SysFont(None, size)
+    return _fonts[size]

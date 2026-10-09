@@ -14,6 +14,11 @@ def move_and_bounce(proj, dt, room):
 
     # 2) Проверяем столкновения со всеми блоками комнаты.
     for block in room.blocks:
+        # Мёртвых пропускаем: они ещё в списке до Room.update, но
+        # бить их бессмысленно.
+        if not block.is_alive():
+            continue
+
         # Broadphase: если AABB'ы не пересекаются, точный тест не нужен.
         # Это экономит вызовы block.collide_circle().
         if not _broadphase(proj, block):
@@ -33,6 +38,7 @@ def move_and_bounce(proj, dt, room):
         # proj.vel.dot(normal) — скалярное произведение из pygame.Vector2.
         proj.vel -= 2 * proj.vel.dot(normal) * normal
 
+        block.on_hit(proj.damage, -normal)
 
 def _broadphase(circle, block):
     # Имя с подчёркиванием — соглашение Python: «внутренняя, не для импорта».

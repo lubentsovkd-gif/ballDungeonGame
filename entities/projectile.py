@@ -8,7 +8,7 @@ import pygame
 import assets
 import systems.physics as physics
 from settings import (
-    BALL_RADIUS, RETURN_SPEED, RETURN_HIT_DIST, BALL_IMG_SIZE,
+    BALL_RADIUS, RETURN_SPEED, RETURN_HIT_DIST, BALL_IMG_SIZE, BALL_DAMAGE
 )
 
 
@@ -20,13 +20,14 @@ class ProjState(Enum):
 
 
 class Projectile:
-    def __init__(self, pos, velocity, hero, radius=BALL_RADIUS):
+    def __init__(self, pos, velocity, hero, radius=BALL_RADIUS, damage=BALL_DAMAGE):
         self.pos = pygame.Vector2(pos)
         self.vel = pygame.Vector2(velocity)   # пикселей в секунду
         self.radius = radius
         self.hero = hero          # к кому возвращаться
         self.state = ProjState.FLYING
         self.alive = True         # False — снаряд удалится из списка
+        self.damage = damage
 
     def update(self, dt, room):
         if self.state is ProjState.FLYING:

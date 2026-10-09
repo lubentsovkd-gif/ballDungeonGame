@@ -40,6 +40,7 @@ class Game:
             pos=(self.room.screen_rect.centerx, self.room.floor_y - 30),
             floor_y=self.room.floor_y,
         )
+        self._was_all_home = True
 
     def run(self):
         # Главный цикл. Пока running == True — крутимся.
@@ -72,9 +73,15 @@ class Game:
                 self.hero.shoot(pygame.Vector2(e.pos) - self.hero.pos)
 
     def _update(self, dt):
-        # Вся игровая логика тикает тут. Пока только герой.
-        # Позже тут же будут враги, спавнеры, урон — что угодно.
+        # Вся игровая логика тикает тут
         self.hero.update(dt, self.room)
+        self.room.update(dt)
+
+        now_all_home = self.hero.all_balls_home()
+        if now_all_home and not self._was_all_home:
+            # Только что вернулся последний шар → ход врагов.
+            self.room.enemy_turn()
+        self._was_all_home = now_all_home
 
     def _draw(self):
         # Порядок важен: сначала фон, потом объекты поверх него.
