@@ -22,9 +22,10 @@ class Enemy(RectBlock):
         self.effects = []
 
     def on_hit(self, damage, impact_dir=None):
-        alive = super().on_hit(damage)
-        self._react_to_hit(impact_dir)
-        return alive
+        applied = super().on_hit(damage, impact_dir)
+        if applied > 0:
+            self._react_to_hit(impact_dir)
+        return applied
 
     def _react_to_hit(self, impact_dir):
         """Реакция на попадание. База — вспышка + тряска."""

@@ -2,12 +2,12 @@
 # Хвост (верхний) оставляет за собой придатка с hp // 2, вся цепочка
 # сдвигается вниз на step. Работает с любым Enemy, умеющим spawn_successor.
 
-from settings import TRAIN_TOLERANCE
 from systems.behaviors.behavior import Behavior
 
+DEFAULT_TOLERANCE = 4
 
 class TrainBehavior(Behavior):
-    def __init__(self, step, tolerance=TRAIN_TOLERANCE, link=None):
+    def __init__(self, step, tolerance=DEFAULT_TOLERANCE, link=None):
         self.step = step
         self.tolerance = tolerance
         # link(a, b) → bool: можно ли считать a и b соседями одного поезда.

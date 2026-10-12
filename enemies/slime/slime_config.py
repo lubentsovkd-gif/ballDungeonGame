@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class SlimeConfig:
-    hp: int = 3
+    hp: int = 5
     size: tuple = (72, 72)
     texture: str = "slime.png"
     color: tuple = (80, 200, 80)

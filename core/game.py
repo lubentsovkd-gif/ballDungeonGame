@@ -72,22 +72,22 @@ class Game:
                 # ЛКМ: e.pos — координаты курсора (x, y) в момент нажатия.
                 # Стреляем в сторону курсора: вектор = точка_курсора - точка_героя.
                 self.hero.shoot(pygame.Vector2(e.pos) - self.hero.pos)
+            elif e.type == pygame.KEYDOWN and e.key == pygame.K_SPACE:
+                # Принудительный возврат всех снарядов. Полезно, если мечи
+                # застряли, бесконечно отскакивая между стенами.
+                self.hero.recall_all()
 
     def _update(self, dt):
-        # Вся игровая логика тикает тут
-        self.hero.update(dt, self.room)
+        throw_ended = self.hero.update(dt, self.room)
         self.room.update(dt)
-
-        now_all_home = self.hero.all_balls_home()
-        if now_all_home and not self._was_all_home:
-            # Только что вернулся последний шар → ход врагов.
+        if throw_ended:
             self.room.enemy_turn()
-        self._was_all_home = now_all_home
 
     def _draw(self):
         # Порядок важен: сначала фон, потом объекты поверх него.
         self.screen.fill(BG)            # залить экран цветом (стереть прошлый кадр)
         self.room.draw(self.screen)     # фон комнаты + блоки
+        self.hero.draw_aim(self.screen, pygame.mouse.get_pos(), self.room) # прицел
         self.hero.draw(self.screen)     # герой + его снаряды
         self._draw_hud()                # текст поверх всего
         # flip() показывает всё, что мы нарисовали за кадр. Без него — чёрный экран.
@@ -97,8 +97,10 @@ class Game:
         # font.render возвращает Surface с текстом.
         # True — сглаживание (антиалиасинг), HUD_COLOR — цвет текста.
         text = self.font.render(
-            f"balls: {self.hero.balls_in_hero}/{self.hero.max_balls}   "
-            f"[LMB] shoot   [ESC] quit",
+            f"balls: {self.hero.balls_in_hero}/{self.hero.max_balls}    "
+            f"[LMB] shoot   "
+            f"[SPACE] recall    "
+            f"[ESC] quit    ",
             True, HUD_COLOR,
         )
         # blit = «наложить картинку на поверхность». Второй аргумент — точка.

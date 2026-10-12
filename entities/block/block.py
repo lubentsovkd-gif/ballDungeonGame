@@ -27,10 +27,11 @@ class Block:
         return self.hp is None or self.hp > 0
 
     def on_hit(self, damage, impact_dir=None):
+        """Применяет урон. Возвращает применённый урон (0 если неуязвим)."""
         if self.hp is None:
-            return True
+            return 0
         self.hp -= damage
-        return self.hp > 0
+        return damage
 
     def on_turn(self, room):
         """Ход врагов. По умолчанию — ничего."""

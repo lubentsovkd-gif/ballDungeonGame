@@ -5,8 +5,9 @@ import pygame
 
 from systems import assets
 from entities.block import RectBlock
-from settings import WALL_THICKNESS, WALL_COLOR, BG
+from settings import WALL_COLOR, BG
 
+WALL_THICKNESS = 16
 
 class Room:
     def __init__(self, screen_rect):
