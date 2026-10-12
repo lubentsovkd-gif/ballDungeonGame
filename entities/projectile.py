@@ -5,7 +5,7 @@ from enum import Enum, auto
 import math
 import pygame
 
-import assets
+from systems import assets
 import systems.physics as physics
 from settings import (
     BALL_RADIUS, RETURN_SPEED, RETURN_HIT_DIST, BALL_IMG_SIZE, BALL_DAMAGE

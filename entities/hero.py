@@ -3,7 +3,7 @@
 
 import pygame
 
-import assets
+from systems import assets
 from entities.projectile import Projectile
 from settings import (
     BALL_SPEED, MAX_BALLS, HERO_RADIUS, HERO_COLOR, HERO_IMG_SIZE,

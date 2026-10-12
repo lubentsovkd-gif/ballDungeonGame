@@ -7,6 +7,7 @@ import pygame
 from entities.hero import Hero
 from core.room import Room
 from settings import W, H, FPS, BG, HUD_COLOR
+from levels.first_room import build_first_room
 
 
 class Game:
@@ -31,7 +32,7 @@ class Game:
 
         # Комната занимает весь экран.
         # Rect(0, 0, W, H) — прямоугольник от (0,0) размером W на H.
-        self.room = Room(pygame.Rect(0, 0, W, H))
+        self.room = build_first_room(pygame.Rect(0, 0, W, H))
 
         # Герой ставится по центру снизу, чуть выше нижней стены.
         # floor_y — это y-координата, на которой «земля». Передаём герою,
