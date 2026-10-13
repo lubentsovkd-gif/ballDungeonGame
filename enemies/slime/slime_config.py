@@ -14,4 +14,4 @@ class SlimeConfig:
     hp_offset_y: int = -20
 
 
-SLIME_CONFIG = SlimeConfig()
+default_slime = SlimeConfig()

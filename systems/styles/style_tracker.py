@@ -6,7 +6,7 @@ from systems.styles.rank import Rank
 
 
 class StyleTracker:
-    DAMAGE_PER_POINT = 1
+    DAMAGE_PER_POINT = 0.1
 
     def __init__(self, display):
         self.display = display

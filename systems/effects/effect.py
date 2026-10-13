@@ -1,8 +1,3 @@
-# Контракт визуального эффекта. Минимум: update(dt), offset(), draw().
-# offset() — сдвиг для спрайта (тряска). draw() — отрисовка поверх
-# (вспышка). Пустые реализации по умолчанию — эффект может
-# использовать только одно из двух.
-
 class Effect:
     alive = True
 
@@ -11,6 +6,13 @@ class Effect:
 
     def offset(self):
         return (0, 0)
+
+    def modify_rect(self, rect):
+        """Преобразовать rect для отрисовки. По умолчанию — сдвиг
+        на величину offset(). Переопределяется теми эффектами,
+        которые меняют размер (squash) или форму."""
+        dx, dy = self.offset()
+        return rect.move(dx, dy)
 
     def draw(self, surface, rect):
         pass

@@ -6,7 +6,7 @@ from enum import Enum
 
 class Rank(Enum):
     NONE = 0
-    D    = 1
+    D    = 0.1
     C    = 5
     B    = 25
     A    = 150

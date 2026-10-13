@@ -1,10 +1,7 @@
-# База для всех врагов: hp (от Block), список эффектов, поведение и рендерер.
-# Никакой конкретики: ни слайма, ни тряски, ни hp-текста.
-
 import pygame
 
 from entities.block import RectBlock
-from systems.effects import HitFlash, Shake
+from systems.effects import HitFlash, Shake, Squash
 from systems.renderers import EnemyRenderer
 
 
@@ -28,19 +25,27 @@ class Enemy(RectBlock):
         return applied
 
     def _react_to_hit(self, impact_dir):
-        """Реакция на попадание. База — вспышка + тряска."""
         self.effects.append(HitFlash())
         self.effects.append(
             Shake(impact_dir if impact_dir is not None else (0, -1))
         )
 
-    def on_turn(self, room):
+    def turn_group_key(self):
+        """Все враги одного типа ходят одной группой."""
+        return type(self)
+
+    def on_turn(self, context):
         if self.behavior is not None:
-            self.behavior.on_turn(self, room)
+            self.behavior.on_turn(self, context)
+
+    def on_moved(self, shift):
+        """Вызывается поведением после фактического сдвига rect.
+        shift — на сколько пикселей сдвинулись (положительно = вниз).
+        База — squash-эффект «расширения вниз». Переопределяется,
+        если врагу нужна другая реакция на ход."""
+        self.effects.append(Squash(shift=shift))
 
     def spawn_successor(self, hp):
-        """Создать такого же врага с указанным hp. База бросает;
-        переопределяют те, кому нужно размножение."""
         raise NotImplementedError(
             f"{type(self).__name__} doesn't support spawning successors"
         )
@@ -51,11 +56,11 @@ class Enemy(RectBlock):
         self.effects = [e for e in self.effects if e.alive]
 
     def visual_rect(self):
-        """Физический rect, сдвинутый всеми активными эффектами."""
+        """Физический rect, пропущенный через все активные эффекты.
+        Renderer рисует именно по нему."""
         r = self.rect.copy()
         for e in self.effects:
-            dx, dy = e.offset()
-            r = r.move(dx, dy)
+            r = e.modify_rect(r)
         return r
 
     def draw(self, surface):

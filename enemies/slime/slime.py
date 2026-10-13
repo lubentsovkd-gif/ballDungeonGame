@@ -3,12 +3,12 @@
 import pygame
 
 from entities.enemy import Enemy
-from enemies.slime.slime_config import SlimeConfig, SLIME_CONFIG
+from enemies.slime.slime_config import default_slime
 from systems.behaviors import TrainBehavior
 
 class Slime(Enemy):
     def __init__(self, center, hp=None, config=None):
-        config = config or SLIME_CONFIG
+        config = config or default_slime
         w, h = config.size
         rect = pygame.Rect(center[0] - w // 2, center[1] - h // 2, w, h)
         behavior = TrainBehavior(step=h)

@@ -1,18 +1,22 @@
-# Room — контейнер. Не знает ни про героя, ни про врагов.
-# Только хранит блоки, шлёт им сигналы, рисует фон и блоки.
-
 import pygame
 
 from systems import assets
+from core.turn_context import TurnContext
 from entities.block import RectBlock
 from settings import WALL_COLOR, BG
 
+
 WALL_THICKNESS = 16
+
 
 class Room:
     def __init__(self, screen_rect):
         self.screen_rect = screen_rect
         self.blocks = []
+        # Порядок появления групп (по turn_group_key) — приоритет хода.
+        # Первые появившиеся ходят первыми.
+        self._group_order = {}
+        self._next_group_order = 0
         self._build_walls()
 
     def _build_walls(self):
@@ -31,11 +35,31 @@ class Room:
 
     def spawn(self, block):
         self.blocks.append(block)
+        key = block.turn_group_key()
+        if key is not None and key not in self._group_order:
+            self._group_order[key] = self._next_group_order
+            self._next_group_order += 1
 
     def enemy_turn(self):
-        snapshot = list(self.blocks)
-        for b in snapshot:
-            b.on_turn(self)
+        """Ход врагов. Разбивает врагов на группы по turn_group_key,
+        сортирует по порядку появления и обрабатывает группы одну
+        за другой. Внутри группы враги ходят одновременно — это
+        ускоряет ход, если в комнате десятки однотипных врагов."""
+        groups = self._group_by_key()
+        for key in sorted(groups, key=lambda k: self._group_order.get(k, 0)):
+            members = groups[key]
+            ctx = TurnContext(self, members)
+            for b in members:
+                b.on_turn(ctx)
+
+    def _group_by_key(self):
+        groups = {}
+        for b in self.blocks:
+            key = b.turn_group_key()
+            if key is None:
+                continue
+            groups.setdefault(key, []).append(b)
+        return groups
 
     def update(self, dt):
         for b in self.blocks:
