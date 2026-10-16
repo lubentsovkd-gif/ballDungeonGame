@@ -1,0 +1,26 @@
+import pygame
+
+from entities.enemy import Enemy
+from enemies.slime import Slime
+from enemies.slime_summoner.summoner_config import default_summoner
+from settings import ROOM_TILE_SIZE
+from systems.behaviors import SummonBehavior
+
+
+class SlimeSummoner(Enemy):
+    def __init__(self, center, hp=None, config=None,
+                 cell_size=ROOM_TILE_SIZE, summon_count=3):
+        config = config or default_summoner
+        rect = pygame.Rect(
+            center[0] - cell_size // 2, center[1] - cell_size // 2,
+            cell_size, cell_size,
+        )
+        behavior = SummonBehavior(
+            spawn_factory=lambda pos: Slime(pos, cell_size=cell_size),
+            count=summon_count,
+        )
+        super().__init__(rect, config=config, behavior=behavior)
+
+        if hp is not None:
+            self.hp = hp
+            self.max_hp = hp

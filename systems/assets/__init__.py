@@ -1,4 +1,4 @@
-from systems.assets.image import image
+from systems.assets.image import image, clear_cache
 from systems.assets.font import font
 
-__all__ = ["image", "font"]
+__all__ = ["image", "clear_cache", "font"]

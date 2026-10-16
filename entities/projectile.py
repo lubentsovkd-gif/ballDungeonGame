@@ -1,20 +1,19 @@
-# Снаряд-меч. Добавлен _on_hit — callback, который физика дёргает
-# при каждом реальном попадании. Все константы снаряда — здесь.
+# Снаряд-меч. Два состояния: FLYING (отскоки) и RETURNING (летит
+# к герою сквозь блоки). on_hit — колбэк, который физика дёргает
+# при каждом реальном попадании; через него StyleTracker узнаёт
+# об уроне и убийствах. Константы — в settings.
 
 from enum import Enum, auto
 import math
 import pygame
 
+from settings import (
+    BALL_COLOR,
+    BALL_RADIUS, RETURN_SPEED, RETURN_HIT_DIST,
+    BALL_IMG_SIZE, BALL_DAMAGE,
+)
 from systems import assets
 from systems.physics import move_and_bounce
-from settings import BALL_COLOR
-
-
-BALL_RADIUS      = 8
-RETURN_SPEED     = 900
-RETURN_HIT_DIST  = 16
-BALL_IMG_SIZE    = (32, 32)
-BALL_DAMAGE      = 1
 
 
 class ProjState(Enum):
@@ -34,18 +33,27 @@ class Projectile:
         self.damage = damage
 
     def recall(self):
+        """Принудительный возврат. НЕ триггерит переезд героя:
+        recall — это команда на срочный возврат, а не приземление."""
         if self.state is ProjState.FLYING:
             self.state = ProjState.RETURNING
 
     def update(self, dt, room):
         if self.state is ProjState.FLYING:
-            move_and_bounce(self, dt, room, on_hit=self._on_hit)
-            if self.pos.y + self.radius >= self.hero.floor_y:
+            reached_floor = move_and_bounce(
+                self, dt, room,
+                on_hit=self._on_hit,
+                stop_at_y=self.hero.floor_y,
+            )
+            if reached_floor:
                 self.state = ProjState.RETURNING
+                self.hero.on_projectile_return_start(self)
         else:
             to_hero = self.hero.pos - self.pos
             d = to_hero.length()
-            if d < RETURN_HIT_DIST:
+            step = RETURN_SPEED * dt
+
+            if d < RETURN_HIT_DIST or d <= step:
                 self.alive = False
                 self.hero.receive_ball()
             else:

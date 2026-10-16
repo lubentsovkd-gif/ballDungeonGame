@@ -1,23 +1,28 @@
 # Визуализация прицела: мелкие точки вдоль polyline, посчитанной
-# trace_ray. Конфиг (отступ от героя, шаг точек, размер, цвет, bounces)
-# живёт здесь — это данные конкретного «прицельного» поведения.
+# trace_ray. Все параметры — из settings (AIM_*). Снаружи обычно
+# достаточно передать bounces, если хочется показать больше отскоков.
 
 import pygame
 
+from settings import (
+    AIM_BOUNCES, AIM_START_OFFSET, AIM_SPACING, AIM_DOT_RADIUS,
+    AIM_COLOR, AIM_ALPHA, AIM_MAX_DISTANCE, AIM_STEP,
+    BALL_RADIUS,
+)
 from systems.aiming.ray_trace import trace_ray
 
 
 class AimDots:
     def __init__(self,
-                 bounces=0,
-                 radius=8,
-                 spacing=16,
-                 dot_radius=2,
-                 color=(220, 220, 255),
-                 alpha=180,
-                 max_distance=2000.0,
-                 step=4.0,
-                 start_offset=40):
+                 bounces=AIM_BOUNCES,
+                 radius=BALL_RADIUS,
+                 spacing=AIM_SPACING,
+                 dot_radius=AIM_DOT_RADIUS,
+                 color=AIM_COLOR,
+                 alpha=AIM_ALPHA,
+                 max_distance=AIM_MAX_DISTANCE,
+                 step=AIM_STEP,
+                 start_offset=AIM_START_OFFSET):
         self.bounces = bounces
         self.radius = radius
         self.spacing = spacing
@@ -28,8 +33,6 @@ class AimDots:
         self.step = step
         self.start_offset = start_offset
 
-        # Кэш поверхности точки: pygame.Surface пересоздавать каждый
-        # кадр на каждую точку — дорого, а вид у всех точек одинаковый.
         self._dot_surf = None
 
     def draw(self, surface, origin, target, room):
@@ -41,8 +44,6 @@ class AimDots:
             return
         direction = delta.normalize()
 
-        # Точки начинаются за пределами спрайта героя, иначе первые
-        # несколько штук спрячутся под ним.
         if delta.length() <= self.start_offset:
             return
         start = origin + direction * self.start_offset
@@ -65,7 +66,6 @@ class AimDots:
 
     @staticmethod
     def _walk(points, spacing):
-        """Идти по polyline с равным шагом, отдавая позиции точек."""
         if len(points) < 2:
             return
         for i in range(len(points) - 1):
@@ -80,8 +80,6 @@ class AimDots:
             while t < length:
                 yield a + d * t
                 t += spacing
-        # Финальная точка — точка касания блока. Важна отдельно, даже
-        # если она не попала в регулярную сетку.
         yield points[-1]
 
     def _get_dot_surface(self):

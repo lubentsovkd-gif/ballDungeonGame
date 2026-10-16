@@ -1,39 +1,60 @@
+from settings import TRAIN_TOLERANCE, BASE_ATTACK_RANGE
 from systems.behaviors.behavior import Behavior
 
 
-DEFAULT_TOLERANCE = 4
-
-
 class TrainBehavior(Behavior):
-    def __init__(self, step, tolerance=DEFAULT_TOLERANCE, link=None):
-        self.step = step
+    def __init__(self, tolerance=TRAIN_TOLERANCE, link=None):
         self.tolerance = tolerance
         self.link = link or (lambda a, b: type(a) is type(b))
 
     def on_turn(self, enemy, context):
-        # Если меня уже сдвинули в этом ходу как часть чужого поезда — выход.
-        # Это и есть защита от «рвущихся» слаймов, когда несколько поездов
-        # претендуют на одно и то же звено снизу.
         if context.is_moved(enemy):
             return
-
         if self._find_above(enemy, context) is not None:
-            return  # не хвост — двигает хвост
+            return
 
         train = self._collect(enemy, context)
         head = train[-1]
 
-        if head.rect.bottom + self.step > context.room.floor_y:
+        if context.hero is not None and self._in_attack_range(head, context.hero):
+            head.attack(context.hero)
+            for s in train:
+                context.mark_moved(s)
             return
+
+        grid = context.room.grid
+        step = grid.tile_size
+
+        head_col, head_row = grid.world_to_cell(*head.rect.center)
+        if head_row + 1 >= grid.rows:
+            return
+
+        tail_col, tail_row = grid.world_to_cell(*enemy.rect.center)
+
+        for s in train:
+            col, row = grid.world_to_cell(*s.rect.center)
+            grid.release(col, row)
+
+        for s in reversed(train):
+            col, row = grid.world_to_cell(*s.rect.center)
+            new_row = row + 1
+            cx, cy = grid.cell_center(col, new_row)
+            s.rect.center = (cx, cy)
+            grid.occupy(col, new_row, s)
 
         successor_hp = enemy.hp // 2
         if successor_hp > 0:
-            context.room.spawn(enemy.spawn_successor(successor_hp))
+            successor = enemy.spawn_successor(successor_hp)
+            context.room.spawn_at(successor, tail_col, tail_row)
 
         for s in train:
-            s.rect.y += self.step
             context.mark_moved(s)
-            s.on_moved(self.step)
+            s.on_moved(step)
+
+    def _in_attack_range(self, slime, hero):
+        hero_top = hero._base_rect().top
+        gap = hero_top - slime.rect.bottom
+        return gap <= BASE_ATTACK_RANGE
 
     def _find_above(self, node, context):
         for b in context.room.blocks:

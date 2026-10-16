@@ -23,7 +23,7 @@ class Squash(Effect):
                       0 = ширина не меняется.
     """
 
-    def __init__(self, shift, duration=0.2, stretch=0.5, width_ratio=0):
+    def __init__(self, shift, duration=0.2, stretch=0, width_ratio=0):
         self.shift = shift
         self.duration = duration
         self.stretch = stretch

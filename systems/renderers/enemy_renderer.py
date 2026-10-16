@@ -1,5 +1,9 @@
 # Отрисовка врага: спрайт (или цветной прямоугольник), эффекты сверху,
 # hp-цифра поверх всего. Никакой игровой логики.
+#
+# Размер спрайта совпадает с размером rect'а — то есть с клеткой.
+# Враги в игровой логике занимают ровно одну клетку, спрайт это
+# подтверждает. Никаких домножений на scale.
 
 import pygame
 
@@ -17,9 +21,10 @@ class EnemyRenderer(Renderer):
     def draw(self, surface, enemy):
         vr = enemy.visual_rect()
 
-        img = assets.image(enemy.texture, enemy.rect.size) if enemy.texture else None
+        img = assets.image(enemy.texture, vr.size) if enemy.texture else None
         if img is not None:
-            surface.blit(img, vr.topleft)
+            rect = img.get_rect(center=vr.center)
+            surface.blit(img, rect)
         else:
             pygame.draw.rect(surface, enemy.color, vr)
 
@@ -30,6 +35,8 @@ class EnemyRenderer(Renderer):
             self._draw_hp(surface, enemy, vr)
 
     def _draw_hp(self, surface, enemy, rect):
+        # hp_offset_y — часть конфига врага. Уже не умножается
+        # на scale, потому что у врагов его больше нет.
         offset_y = getattr(enemy.config, "hp_offset_y", 0)
         font = assets.font(self.hp_font_size)
         label = str(max(enemy.hp, 0))

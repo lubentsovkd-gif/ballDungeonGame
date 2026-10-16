@@ -11,8 +11,6 @@ _cache = {}
 
 
 def image(name, size=None):
-    """Загрузить текстуру из textures/. None, если файла нет — вызывающий
-    сам решает, как отрисовать фолбэк."""
     key = (name, size)
     if key not in _cache:
         path = TEXTURES_DIR / name
@@ -25,3 +23,8 @@ def image(name, size=None):
             surf = pygame.transform.smoothscale(surf, size)
         _cache[key] = surf
     return _cache[key]
+def clear_cache():
+    """Сбросить кэш. Обязательно после pygame.display.set_mode():
+    старые Surface привязаны к пиксельному формату предыдущего
+    дисплея и рендерятся чёрными/битыми."""
+    _cache.clear()

@@ -65,3 +65,6 @@ class Enemy(RectBlock):
 
     def draw(self, surface):
         self.renderer.draw(surface, self)
+
+    def attack(self, target_hero):
+        pass
