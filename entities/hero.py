@@ -13,7 +13,7 @@ from settings import (
     BALL_RADIUS,
     AIM_BOUNCES, AIM_START_OFFSET, AIM_SPACING, AIM_DOT_RADIUS,
     AIM_MAX_DISTANCE,
-    SCALE_NORMAL, HERO_HP,
+    SCALE_NORMAL, HERO_HP, BALL_DAMAGE,
 )
 from systems import assets
 from systems.effects import SlideSquash
@@ -24,14 +24,16 @@ from systems.aiming import AimDots
 
 class Hero:
     def __init__(self, pos, floor_y, bounds=None,
-                 max_balls=MAX_BALLS, scale=SCALE_NORMAL, hp=HERO_HP):
+                 max_balls=MAX_BALLS, scale=SCALE_NORMAL, hp=HERO_HP, max_hp=HERO_HP, ball_damage=BALL_DAMAGE):
         self.pos = pygame.Vector2(pos)
         self.floor_y = floor_y
+        self.throw_hits = set()
         self.bounds = bounds
         self.max_balls = max_balls
-        self.hp = hp
         self.max_hp = hp
+        self.hp = min(hp, max_hp)
         self.scale = scale
+        self.ball_damage = ball_damage
 
         # Производные размеры — считаются один раз, чтобы не плодить
         # умножения по коду. Округление до int, минимум 1 px.
@@ -91,6 +93,7 @@ class Hero:
         self._recall_cancelled_move = False
 
         self.style.begin_throw()
+        self.throw_hits.clear()
 
         n = self.balls_in_hero
         self.balls_in_hero = 0
@@ -118,9 +121,11 @@ class Hero:
         for remaining, pos, vel in self.spawn_queue:
             remaining -= dt
             if remaining <= 0:
-                self.projectiles.append(
-                    Projectile(pos, vel, self, radius=self.ball_radius)
-                )
+                self.projectiles.append(Projectile(
+                    pos, vel, self,
+                    radius=self.ball_radius,
+                    damage=self.ball_damage,
+                ))
             else:
                 still_waiting.append((remaining, pos, vel))
         self.spawn_queue = still_waiting
@@ -149,7 +154,7 @@ class Hero:
 
         vr = self.visual_rect()
 
-        img = assets.image("swordsman.png", self.hero_size)
+        img = assets.image("heroes/swordsman.png", self.hero_size)
         if img is None:
             pygame.draw.circle(surface, HERO_COLOR, vr.center, self.hero_radius)
         else:
@@ -202,3 +207,6 @@ class Hero:
 
     def take_damage(self, amount):
         self.hp = max(0, self.hp - amount)
+
+    def register_hit(self, block):
+        self.throw_hits.add(block)

@@ -46,4 +46,4 @@ def _resolve(proj, room, on_hit):
         applied = block.on_hit(proj.damage, -normal)
         if applied > 0 and on_hit is not None:
             killed = not block.is_alive()
-            on_hit(applied, killed)
+            on_hit(block, applied, killed)

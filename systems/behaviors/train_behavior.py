@@ -1,4 +1,14 @@
-from settings import TRAIN_TOLERANCE, BASE_ATTACK_RANGE
+# Поезд слаймов. За ход:
+#   1. Если голова в зоне героя — атака, ничего не двигаем.
+#   2. Если клетка ниже головы свободна — весь поезд едет вниз.
+#      Хвост оставляет придатка в своей старой клетке.
+#   3. Если путь вниз закрыт, но занят обычным препятствием (стена,
+#      блок, моб другого типа) — поезд пробует сдвинуться влево или
+#      вправо, если все его клетки в новом столбце свободны.
+#   4. Если путь вниз закрыт «другим паровозиком» того же типа или
+#      сдвинуться вбок нельзя — пропускаем ход.
+
+from settings import TRAIN_TOLERANCE, BASE_ATTACK_ROWS
 from systems.behaviors.behavior import Behavior
 
 
@@ -15,46 +25,95 @@ class TrainBehavior(Behavior):
 
         train = self._collect(enemy, context)
         head = train[-1]
-
-        if context.hero is not None and self._in_attack_range(head, context.hero):
-            head.attack(context.hero)
-            for s in train:
-                context.mark_moved(s)
-            return
-
         grid = context.room.grid
-        step = grid.tile_size
 
-        head_col, head_row = grid.world_to_cell(*head.rect.center)
-        if head_row + 1 >= grid.rows:
+        # 1. Атака — без эффекта движения.
+        if context.hero is not None and self._in_attack_range(head, context):
+            head.attack(context.hero)
+            self._mark_all(train, context)
             return
 
-        tail_col, tail_row = grid.world_to_cell(*enemy.rect.center)
+        # 2. Вниз — с вертикальным squash.
+        if self._can_move_down(head, grid):
+            tail_col, tail_row = grid.world_to_cell(*enemy.rect.center)
+            self._move_train(train, context, drow=1, dcol=0)
+            successor_hp = int(enemy.hp) // 2
+            if successor_hp > 0:
+                successor = enemy.spawn_successor(successor_hp)
+                context.room.spawn_at(successor, tail_col, tail_row)
+            self._mark_all(train, context, dy=grid.tile_size)
+            return
 
+        # 3. Вниз закрыто «своим» — пропуск хода без движения.
+        if self._blocked_by_same_type(head, grid):
+            self._mark_all(train, context)
+            return
+
+        # 4. Сдвиг вбок — с горизонтальным slide-squash.
+        for dcol in (-1, 1):
+            if self._can_move_sideways(train, grid, dcol):
+                self._move_train(train, context, drow=0, dcol=dcol)
+                self._mark_all(train, context, dx=dcol * grid.tile_size)
+                return
+
+        # 5. Никуда не можем.
+        self._mark_all(train, context)
+
+    # --- проверки ---
+
+    def _can_move_down(self, head, grid):
+        col, row = grid.world_to_cell(*head.rect.center)
+        return grid.is_free(col, row + 1)
+
+    def _can_move_sideways(self, train, grid, dcol):
         for s in train:
             col, row = grid.world_to_cell(*s.rect.center)
+            if not grid.is_free(col + dcol, row):
+                return False
+        return True
+
+    def _blocked_by_same_type(self, head, grid):
+        col, row = grid.world_to_cell(*head.rect.center)
+        if not grid.in_bounds(col, row + 1):
+            return False
+        occupant = grid.occupant_at(col, row + 1)
+        if occupant is None:
+            return False
+        return isinstance(occupant, type(head)) and self.link(head, occupant)
+
+    # --- исполнение ---
+
+    def _move_train(self, train, context, drow, dcol):
+        grid = context.room.grid
+        cells = [grid.world_to_cell(*s.rect.center) for s in train]
+        for col, row in cells:
             grid.release(col, row)
-
-        for s in reversed(train):
-            col, row = grid.world_to_cell(*s.rect.center)
-            new_row = row + 1
-            cx, cy = grid.cell_center(col, new_row)
+        for s, (col, row) in zip(train, cells):
+            new_col = col + dcol
+            new_row = row + drow
+            cx, cy = grid.cell_center(new_col, new_row)
             s.rect.center = (cx, cy)
-            grid.occupy(col, new_row, s)
+            grid.occupy(new_col, new_row, s)
 
+    def _spawn_successor(self, enemy, context, tail_col, tail_row):
         successor_hp = enemy.hp // 2
-        if successor_hp > 0:
-            successor = enemy.spawn_successor(successor_hp)
-            context.room.spawn_at(successor, tail_col, tail_row)
+        if successor_hp <= 0:
+            return
+        successor = enemy.spawn_successor(successor_hp)
+        context.room.spawn_at(successor, tail_col, tail_row)
 
+    def _mark_all(self, train, context, dx=0, dy=0):
         for s in train:
             context.mark_moved(s)
-            s.on_moved(step)
+            if dx or dy:
+                s.on_moved(dx, dy)
 
-    def _in_attack_range(self, slime, hero):
-        hero_top = hero._base_rect().top
-        gap = hero_top - slime.rect.bottom
-        return gap <= BASE_ATTACK_RANGE
+    # --- вспомогательное ---
+
+    def _in_attack_range(self, slime, context):
+        grid = context.room.grid
+        _, row = grid.world_to_cell(*slime.rect.center)
+        return row >= grid.rows - BASE_ATTACK_ROWS
 
     def _find_above(self, node, context):
         for b in context.room.blocks:

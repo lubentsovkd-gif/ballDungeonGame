@@ -1,10 +1,4 @@
-# Отрисовка врага: спрайт (или цветной прямоугольник), эффекты сверху,
-# hp-цифра поверх всего. Никакой игровой логики.
-#
-# Размер спрайта совпадает с размером rect'а — то есть с клеткой.
-# Враги в игровой логике занимают ровно одну клетку, спрайт это
-# подтверждает. Никаких домножений на scale.
-
+import math
 import pygame
 
 from systems import assets
@@ -19,28 +13,38 @@ class EnemyRenderer(Renderer):
         self.hp_outline = hp_outline
 
     def draw(self, surface, enemy):
+        self.draw_body(surface, enemy)
+        self.draw_overlay(surface, enemy)
+
+    def draw_body(self, surface, enemy):
         vr = enemy.visual_rect()
 
         img = assets.image(enemy.texture, vr.size) if enemy.texture else None
         if img is not None:
-            rect = img.get_rect(center=vr.center)
-            surface.blit(img, rect)
+            surface.blit(img, img.get_rect(center=vr.center))
         else:
             pygame.draw.rect(surface, enemy.color, vr)
 
         for e in enemy.effects:
             e.draw(surface, vr)
 
-        if enemy.max_hp is not None:
-            self._draw_hp(surface, enemy, vr)
+    def draw_overlay(self, surface, enemy):
+        if enemy.max_hp is None:
+            return
+        vr = enemy.visual_rect()
+        self._draw_hp(surface, enemy, vr)
 
     def _draw_hp(self, surface, enemy, rect):
-        # hp_offset_y — часть конфига врага. Уже не умножается
-        # на scale, потому что у врагов его больше нет.
         offset_y = getattr(enemy.config, "hp_offset_y", 0)
-        font = assets.font(self.hp_font_size)
-        label = str(max(enemy.hp, 0))
+        label = str(max(0, math.ceil(enemy.hp)))
         center = (rect.centerx, rect.centery + offset_y)
+
+        max_w = rect.width - 4
+        size = self.hp_font_size
+        font = assets.font(size)
+        while size > 10 and font.size(label)[0] > max_w:
+            size -= 2
+            font = assets.font(size)
 
         for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
             outline = font.render(label, True, self.hp_outline)

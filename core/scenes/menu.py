@@ -6,6 +6,9 @@ from core.scenes.scene import Scene
 from core.scenes.widgets import Button
 from settings import BG
 from systems import assets
+from core.run_state import RunState
+from core.scenes.game import GameScene
+from core.scenes.saves import SavesScene
 
 
 class MenuScene(Scene):
@@ -28,8 +31,13 @@ class MenuScene(Scene):
         ]
 
     def _play(self):
-        from core.scenes.game import GameScene
-        self.app.scenes.switch_to(GameScene(self.app))
+
+        if self.app.tutorial_completed:
+            self.app.scenes.switch_to(SavesScene(self.app))
+            return
+
+        self.app.run_state = RunState()
+        self.app.scenes.switch_to(GameScene(self.app, 0))
 
     def _settings(self):
         from core.scenes.settings import SettingsScene

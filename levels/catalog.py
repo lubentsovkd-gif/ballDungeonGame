@@ -1,6 +1,8 @@
 from dataclasses import dataclass, field
 from typing import Callable, Dict
+import pygame
 
+from entities.block import RectBlock, TriangleBlock
 from enemies.slime import Slime
 from enemies.slime_summoner import SlimeSummoner
 from enemies.slime_summoner.summoner_config import boss_summoner
@@ -20,6 +22,7 @@ class LevelSpec:
     rows: int
     tile_size: int
     preset_file: str
+    floor_texture: str = "rooms/floor.png"
     factories: Dict[str, Callable] = field(default_factory=dict)
 
     @property
@@ -30,12 +33,38 @@ class LevelSpec:
         )
 
 
-def _slime(pos, cell_size):
+def _rect_of(pos, cell_size):
+    return pygame.Rect(
+        pos[0] - cell_size // 2, pos[1] - cell_size // 2,
+        cell_size, cell_size,
+    )
+
+
+def _slime(pos, cell_size, param=None):
     return Slime(pos, cell_size=cell_size)
 
 
-def _boss_summoner(pos, cell_size):
+def _boss_summoner(pos, cell_size, param=None):
     return SlimeSummoner(pos, cell_size=cell_size, config=boss_summoner)
+
+
+def _block(pos, cell_size, param=None):
+    return RectBlock(_rect_of(pos, cell_size), texture="wall_block.png")
+
+
+def _triangle(pos, cell_size, param=None):
+    return TriangleBlock(
+        _rect_of(pos, cell_size),
+        orientation=param or "nw",
+        texture="wall_block.png",
+    )
+
+
+_COMMON = {
+    "slime": _slime,
+    "block": _block,
+    "triangle": _triangle,
+}
 
 
 LEVELS = [
@@ -43,13 +72,15 @@ LEVELS = [
         name="first",
         cols=ROOM_COLS, rows=ROOM_ROWS, tile_size=ROOM_TILE_SIZE,
         preset_file="first_room.txt",
-        factories={"slime": _slime},
+        floor_texture="rooms/floor.png",  # базовая
+        factories=dict(_COMMON),
     ),
     LevelSpec(
         name="boss",
         cols=BOSS_COLS, rows=BOSS_ROWS, tile_size=BOSS_TILE_SIZE,
         preset_file="boss_room.txt",
-        factories={"slime": _slime, "summoner": _boss_summoner},
+        floor_texture="rooms/floor.png",
+        factories={**_COMMON, "summoner": _boss_summoner},
     ),
 ]
 
@@ -59,4 +90,5 @@ def build_level(spec, bounds):
     return build_room(
         bounds, spec.cols, spec.rows, spec.tile_size,
         entries, factories=spec.factories,
+        floor_texture=spec.floor_texture,
     )

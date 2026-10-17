@@ -1,14 +1,12 @@
 # Парсер пресетов комнат. Формат: одна строка — один объект
-# в виде «тип-столбец-строка». Пустые строки и строки, начинающиеся
-# с '#', игнорируются.
+# в виде «тип-столбец-строка» или «тип-столбец-строка-параметр».
+# Параметр опционален — используется только теми фабриками, которым
+# он нужен (например, ориентация треугольника).
 #
-# При ошибке парсинга бросает PresetError с указанием файла и строки.
-# Молча пропускать сломанную запись нельзя: пресет — данные уровня,
-# ошибка в нём должна быть видна сразу, а не проявляться как
-# «одного слайма на карте нет».
+# При ошибке бросает PresetError с указанием файла и строки.
 
 from dataclasses import dataclass
-from pathlib import Path
+from typing import Optional
 
 from systems.assets.resource_path import resource_path
 
@@ -21,6 +19,7 @@ class PresetEntry:
     type_name: str
     col: int
     row: int
+    param: Optional[str] = None
 
 
 class PresetError(Exception):
@@ -28,7 +27,6 @@ class PresetError(Exception):
 
 
 def load_preset(filename):
-    """Прочитать файл из levels/presets/ и вернуть список PresetEntry."""
     path = PRESETS_DIR / filename
     if not path.exists():
         raise PresetError(f"preset not found: {path}")
@@ -44,9 +42,9 @@ def parse_preset_text(text, source="<inline>"):
             continue
 
         parts = [p.strip() for p in line.split("-")]
-        if len(parts) != 3:
+        if len(parts) not in (3, 4):
             raise PresetError(
-                f"{source}:{lineno}: expected 'type-col-row', got {line!r}"
+                f"{source}:{lineno}: expected 'type-col-row[-param]', got {line!r}"
             )
 
         type_name = parts[0]
@@ -58,6 +56,7 @@ def parse_preset_text(text, source="<inline>"):
                 f"{source}:{lineno}: col and row must be integers, got {line!r}"
             )
 
-        entries.append(PresetEntry(type_name, col, row))
+        param = parts[3] if len(parts) == 4 else None
+        entries.append(PresetEntry(type_name, col, row, param))
 
     return entries

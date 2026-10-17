@@ -45,6 +45,7 @@ HERO_IMG_SIZE      = (96, 87)
 HERO_STAND_OFFSET  = 22
 STYLE_ANCHOR_OFF_Y = 68
 SCALE_NORMAL = 1
+HEART_CRITICAL_RATIO = 0.1
 
 # --- снаряд ---
 BALL_RADIUS      = 6
@@ -52,6 +53,8 @@ RETURN_SPEED     = 700
 RETURN_HIT_DIST  = 12
 BALL_IMG_SIZE    = (24, 24)
 BALL_DAMAGE      = 1
+BALL_ACCEL     = 75
+BALL_MAX_SPEED = 1500
 
 # --- прицел ---
 AIM_BOUNCES      = 2
@@ -65,4 +68,10 @@ AIM_STEP         = 4.0
 
 # --- поведение врагов ---
 TRAIN_TOLERANCE   = 20
-BASE_ATTACK_RANGE = 20
+BASE_ATTACK_ROWS = 2
+
+# --- сундук между комнатами ---
+CHEST_SIZE          = 128
+CHEST_CARD_SIZE     = (220, 300)
+CHEST_CARD_GAP      = 30
+CHEST_ITEM_ICON     = 160

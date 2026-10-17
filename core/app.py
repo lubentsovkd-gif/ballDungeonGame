@@ -8,9 +8,10 @@ import pygame
 
 from core.display import DisplayMode, DEFAULT_WINDOW_SIZE
 from core.preferences import Preferences
+from core.run_state import RunState
 from settings import LOGICAL_W, LOGICAL_H, FPS, FPS_MIN, FPS_MAX, BG
 from systems import assets
-
+from core.bindings import KeyBindings
 
 class App:
     def __init__(self):
@@ -24,8 +25,11 @@ class App:
         self.display_mode = self.prefs.display_mode
         self.window_size = self.prefs.window_size
         self.fps = self.prefs.fps
+        self.bindings = KeyBindings.from_dict(self.prefs.bindings)
 
         self.apply_display()
+        self.run_state = RunState()
+        self.tutorial_completed = self.prefs.tutorial_completed
 
         self.clock = pygame.time.Clock()
         self.running = True
@@ -36,6 +40,12 @@ class App:
         from core.scenes.menu import MenuScene
         self.scenes = SceneManager(self)
         self.scenes.switch_to(MenuScene(self))
+
+    def set_binding(self, action, key):
+        """Переназначить клавишу действия и сохранить настройки."""
+        self.bindings.set(action, key)
+        self.prefs.bindings = self.bindings.to_dict()
+        self.prefs.save()
 
     # --- дисплей ---
 
@@ -133,3 +143,10 @@ class App:
             scaled = pygame.transform.scale(self.logical_surface, self.viewport.size)
             self.screen.blit(scaled, self.viewport.topleft)
         pygame.display.flip()
+
+    def complete_tutorial(self):
+        if self.tutorial_completed:
+            return
+        self.tutorial_completed = True
+        self.prefs.tutorial_completed = True
+        self.prefs.save()

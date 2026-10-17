@@ -1,7 +1,7 @@
 import pygame
 
 from entities.block import RectBlock
-from systems.effects import HitFlash, Shake, Squash
+from systems.effects import HitFlash, Shake, Squash, SlideSquash
 from systems.renderers import EnemyRenderer
 
 
@@ -38,12 +38,18 @@ class Enemy(RectBlock):
         if self.behavior is not None:
             self.behavior.on_turn(self, context)
 
-    def on_moved(self, shift):
+    def on_moved(self, dx, dy):
         """Вызывается поведением после фактического сдвига rect.
-        shift — на сколько пикселей сдвинулись (положительно = вниз).
-        База — squash-эффект «расширения вниз». Переопределяется,
-        если врагу нужна другая реакция на ход."""
-        self.effects.append(Squash(shift=shift))
+        dx, dy — на сколько пикселей сдвинулись (знаки = направление).
+        База:
+          - вертикальный сдвиг → Squash (сползание вниз);
+          - горизонтальный сдвиг → SlideSquash (переезд вбок);
+          - без сдвига — ничего.
+        Переопределяется, если врагу нужна другая реакция на ход."""
+        if dy:
+            self.effects.append(Squash(shift=dy))
+        elif dx:
+            self.effects.append(SlideSquash(shift_x=dx))
 
     def spawn_successor(self, hp):
         raise NotImplementedError(
@@ -64,7 +70,10 @@ class Enemy(RectBlock):
         return r
 
     def draw(self, surface):
-        self.renderer.draw(surface, self)
+        self.renderer.draw_body(surface, self)
+
+    def draw_overlay(self, surface):
+        self.renderer.draw_overlay(surface, self)
 
     def attack(self, target_hero):
         pass

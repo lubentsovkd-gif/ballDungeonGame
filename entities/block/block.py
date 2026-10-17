@@ -38,3 +38,6 @@ class Block:
 
     def draw(self, surface):
         raise NotImplementedError
+
+    def draw_overlay(self, surface):
+        pass

@@ -1,8 +1,15 @@
+# Билдер комнаты из пресета. Применяет PresetEntry к Room.
+#   - "wall" → room.set_wall (тайл + RectBlock)
+#   - остальные типы → фабрика из spec.factories
+# Фабрика получает (pos, cell_size, param) — параметр из пресета,
+# может быть None.
+
 from core.room import Room
 
 
-def build_room(bounds, cols, rows, tile_size, entries, factories):
-    room = Room(bounds, cols, rows, tile_size)
+def build_room(bounds, cols, rows, tile_size, entries, factories,
+               floor_texture="rooms/floor.png"):
+    room = Room(bounds, cols, rows, tile_size, floor_texture=floor_texture)
 
     for entry in entries:
         if not room.grid.in_bounds(entry.col, entry.row):
@@ -23,9 +30,7 @@ def build_room(bounds, cols, rows, tile_size, entries, factories):
             )
 
         cx, cy = room.cell_center(entry.col, entry.row)
-        # Фабрика получает pos и cell_size: она создаёт врага под
-        # конкретный размер клетки этой комнаты.
-        block = factory((cx, cy), tile_size)
+        block = factory((cx, cy), tile_size, entry.param)
         room.spawn_at(block, entry.col, entry.row)
 
     return room

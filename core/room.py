@@ -4,17 +4,19 @@ from core.grid import Grid
 from core.tile import Tile
 from core.turn_context import TurnContext
 from entities.block import RectBlock
-from settings import WALL_COLOR, WALL_THICKNESS
+from settings import WALL_COLOR, WALL_THICKNESS, BG
 
 
 class Room:
-    def __init__(self, bounds, cols, rows, tile_size):
+    def __init__(self, bounds, cols, rows, tile_size,
+                 floor_texture="rooms/floor.png"):
         self.bounds = bounds
         grid_rect = bounds.inflate(-2 * WALL_THICKNESS, -2 * WALL_THICKNESS)
         self.grid = Grid(grid_rect, cols, rows, tile_size)
         self.blocks = []
         self._group_order = {}
         self._next_group_order = 0
+        self.floor_texture = floor_texture
         self._build_border_walls()
 
     def _build_border_walls(self):
@@ -107,9 +109,8 @@ class Room:
 
     def draw(self, surface):
         from systems import assets
-        from settings import BG
 
-        bg = assets.image("room.png", self.bounds.size)
+        bg = assets.image(self.floor_texture, self.bounds.size)
         if bg is not None:
             surface.blit(bg, self.bounds.topleft)
         else:
@@ -117,3 +118,6 @@ class Room:
 
         for b in self.blocks:
             b.draw(surface)
+
+        for b in self.blocks:
+            b.draw_overlay(surface)
