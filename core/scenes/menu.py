@@ -31,11 +31,19 @@ class MenuScene(Scene):
         ]
 
     def _play(self):
+        from core.scenes.saves import SavesScene
+        from core.run_state import RunState
+        from core.scenes.game import GameScene
+        from core.save_manager import SaveManager
 
-        if self.app.tutorial_completed:
+        # Если есть хоть одно сохранение, открываем меню сохранений.
+        # Глобальный туториал можно оставить для первого запуска.
+        saves = SaveManager.load_all()
+        if saves or self.app.tutorial_completed:
             self.app.scenes.switch_to(SavesScene(self.app))
             return
 
+        # Запуск обучающего забега без сохранения (или создание временного)
         self.app.run_state = RunState()
         self.app.scenes.switch_to(GameScene(self.app, 0))
 

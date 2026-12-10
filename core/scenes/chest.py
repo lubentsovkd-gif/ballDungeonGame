@@ -5,7 +5,7 @@ from core.scenes.scene import Scene
 from core.scenes.widgets import Button, ItemCard
 from core.scenes.widgets.dialogue_box import DialogueBox
 from core.scenes.hud import Hud
-from entities.hero import Hero
+from entities.heroes import get_hero_class
 from items import LEARNING_ITEMS
 from levels.catalog import LEVELS
 from settings import (
@@ -34,7 +34,8 @@ class ChestScene(Scene):
             self._room_bounds.centerx,
             floor_y - int(HERO_STAND_OFFSET * scale),
         )
-        self.hero = Hero(
+        hero_cls = get_hero_class("warrior")
+        self.hero = hero_cls(
             pos=self._hero_pos, floor_y=floor_y, scale=scale,
         )
 

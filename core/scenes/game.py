@@ -5,7 +5,7 @@ from core.scenes.scene import Scene
 from core.scenes.hud import Hud
 from core.scenes.widgets.dialogue_box import DialogueBox
 from entities.enemy import Enemy
-from entities.hero import Hero
+from entities.heroes import get_hero_class
 from enemies.slime_summoner import SlimeSummoner
 from levels.catalog import LEVELS, build_level
 from settings import BG, HERO_STAND_OFFSET, TILE_SIZE
@@ -20,6 +20,7 @@ class GameScene(Scene):
         spec = LEVELS[level_index]
         self.spec = spec
 
+
         bounds = centered_bounds(app.logical_size, spec.pixel_size)
         self.room = build_level(spec, bounds)
 
@@ -27,9 +28,9 @@ class GameScene(Scene):
         stand_offset = int(HERO_STAND_OFFSET * scale)
 
         run = app.run_state
-        self.hero = Hero(
-            pos=(self.room.bounds.centerx,
-                 self.room.floor_y - stand_offset),
+        hero_cls = get_hero_class("warrior")  # в будущем отсюда можно брать run_state.hero_id
+        self.hero = hero_cls(
+            pos=(self.room.bounds.centerx, self.room.floor_y - stand_offset),
             floor_y=self.room.floor_y,
             bounds=self.room.interior_rect,
             max_balls=run.max_balls,
@@ -47,7 +48,9 @@ class GameScene(Scene):
         self._boss_first_throw_checked = False
 
         if self.level_index == 0:
-            self._enqueue_dialogue("enter_first_room")
+            # Проверяем туториал на уровне сейва
+            if not self.app.run_state.tutorial_completed:
+                self._enqueue_dialogue("enter_first_room")
         elif self.level_index == 1:
             self._enqueue_dialogue("enter_boss")
 
@@ -130,12 +133,12 @@ class GameScene(Scene):
         if self.hero.hp <= 0:
             self._dead = True
             if self.level_index == 1:
-                self.app.complete_tutorial()
+                self._complete_tutorial()
             return
 
         if throw_ended and self._is_cleared():
             if self.level_index == 1:
-                self.app.complete_tutorial()
+                self._complete_tutorial()
             self._go_to_next_level()
 
     def _is_cleared(self):
@@ -183,3 +186,16 @@ class GameScene(Scene):
             text = font.render("МЁРТВ", True, (200, 20, 20))
             surface.blit(text, text.get_rect(
                 center=(surface.get_width() // 2, surface.get_height() // 2)))
+
+    def _complete_tutorial(self):
+        if self.app.run_state.tutorial_completed: return
+
+        self.app.run_state.tutorial_completed = True
+        # Обновляем сейв
+        from core.save_manager import SaveManager
+        saves = SaveManager.load_all()
+        for s in saves:
+            if s.slot_id == self.app.run_state.save_id:
+                s.tutorial_completed = True
+                SaveManager.update_save(s)
+                break
