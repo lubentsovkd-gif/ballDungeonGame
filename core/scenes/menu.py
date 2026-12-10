@@ -4,7 +4,7 @@ import pygame
 
 from core.scenes.scene import Scene
 from core.scenes.widgets import Button
-from settings import BG
+from settings import BG, UI_ACCENT
 from systems import assets
 from core.run_state import RunState
 from core.scenes.game import GameScene
@@ -36,16 +36,16 @@ class MenuScene(Scene):
         from core.scenes.game import GameScene
         from core.save_manager import SaveManager
 
-        # Если есть хоть одно сохранение, открываем меню сохранений.
-        # Глобальный туториал можно оставить для первого запуска.
         saves = SaveManager.load_all()
-        if saves or self.app.tutorial_completed:
-            self.app.scenes.switch_to(SavesScene(self.app))
+
+        # Если туториал ещё не пройден и нет сохранений — запускаем обучение.
+        if not self.app.tutorial_completed and not saves:
+            self.app.run_state = RunState()  # временный, без save_id
+            self.app.scenes.switch_to(GameScene(self.app, level_index=0))
             return
 
-        # Запуск обучающего забега без сохранения (или создание временного)
-        self.app.run_state = RunState()
-        self.app.scenes.switch_to(GameScene(self.app, 0))
+        # Во всех остальных случаях — экран сохранений.
+        self.app.scenes.switch_to(SavesScene(self.app))
 
     def _settings(self):
         from core.scenes.settings import SettingsScene
@@ -70,7 +70,7 @@ class MenuScene(Scene):
 
         w, _ = self.app.logical_size
         font = assets.font(56)
-        title = font.render("ballDungeon", True, (240, 220, 120))
+        title = font.render("ballDungeon", True, UI_ACCENT)
         surface.blit(title, title.get_rect(center=(w // 2, 200)))
 
         for b in self.buttons:

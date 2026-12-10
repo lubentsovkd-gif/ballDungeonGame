@@ -1,0 +1,6 @@
+# Комната 5: плотный зал
+slime-2-2
+slime-8-2
+slime-2-9
+slime-8-9
+triangle-5-5-nw

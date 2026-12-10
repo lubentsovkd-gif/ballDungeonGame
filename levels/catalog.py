@@ -13,6 +13,7 @@ from settings import (
     BOSS_COLS, BOSS_ROWS, BOSS_TILE_SIZE,
     WALL_THICKNESS,
 )
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -92,3 +93,44 @@ def build_level(spec, bounds):
         entries, factories=spec.factories,
         floor_texture=spec.floor_texture,
     )
+
+PRESETS_DIR = Path(__file__).parent / "presets"
+
+ENDLESS_PRESETS: list[LevelSpec] = [
+    LevelSpec(
+        name="room_2",
+        cols=ROOM_COLS,
+        rows=ROOM_ROWS,
+        tile_size=ROOM_TILE_SIZE,
+        preset_file="room_2.txt",
+        floor_texture="rooms/floor.png",
+        factories=dict(_COMMON),
+    ),
+    LevelSpec(
+        name="room_3",
+        cols=ROOM_COLS,
+        rows=ROOM_ROWS,
+        tile_size=ROOM_TILE_SIZE,
+        preset_file="room_3.txt",
+        floor_texture="rooms/floor.png",
+        factories=dict(_COMMON),
+    ),
+    LevelSpec(
+        name="room_4",
+        cols=ROOM_COLS,
+        rows=ROOM_ROWS,
+        tile_size=ROOM_TILE_SIZE,
+        preset_file="room_4.txt",
+        floor_texture="rooms/floor.png",
+        factories=dict(_COMMON),
+    ),
+    LevelSpec(
+        name="room_5",
+        cols=ROOM_COLS,
+        rows=ROOM_ROWS,
+        tile_size=ROOM_TILE_SIZE,
+        preset_file="room_5.txt",
+        floor_texture="rooms/floor.png",
+        factories=dict(_COMMON),
+    ),
+]

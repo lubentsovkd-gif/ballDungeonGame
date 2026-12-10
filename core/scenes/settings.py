@@ -10,7 +10,7 @@ from core.bindings import ACTIONS
 from core.display import DisplayMode, WINDOW_SIZES
 from core.scenes.scene import Scene
 from core.scenes.widgets import Button, Scroll
-from settings import BG, FPS_STEP
+from settings import BG, FPS_STEP, UI_ACCENT
 from systems import assets
 
 
@@ -130,23 +130,25 @@ class SettingsScene(Scene):
             self.buttons.append(btn)
             by += binding_h + binding_gap
 
+        # --- Туториал ---
         if self.app.tutorial_completed:
             self._section_title_y["tutorial"] = by + 20
             tutorial_y = self._section_title_y["tutorial"] + 36
             self.buttons.append(Button(
                 ((w - 260) // 2, tutorial_y, 260, 48),
-                "Пройти обучение",
+                "Перепройти обучение",
                 self._replay_tutorial,
                 font_size=20,
             ))
 
     def _replay_tutorial(self):
+        """Запускает туториал заново, не трогая сохранения."""
         from core.run_state import RunState
         from core.scenes.game import GameScene
-        # Новый забег — значит tutorial_seen внутри run_state пуст,
-        # все диалоги повторятся. tutorial_completed НЕ трогаем.
-        self.app.run_state = RunState()
-        self.app.scenes.switch_to(GameScene(self.app, 0))
+
+        # Временное состояние — не привязано к слоту сохранения.
+        self.app.run_state = RunState(tutorial_completed=False)
+        self.app.scenes.switch_to(GameScene(self.app, level_index=0))
 
     # --- действия ---
 
@@ -229,7 +231,7 @@ class SettingsScene(Scene):
 
         # Заголовок — фиксирован сверху.
         title_font = assets.font(40)
-        title = title_font.render("Настройки", True, (240, 220, 120))
+        title = title_font.render("Настройки", True, UI_ACCENT)
         surface.blit(title, title.get_rect(center=(w // 2, 50)))
 
         # Обновляем подписи кнопок управления — зависят от rebind.

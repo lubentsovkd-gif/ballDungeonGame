@@ -2,7 +2,7 @@ import pygame
 from core.scenes.scene import Scene
 from core.scenes.widgets import Button
 from core.save_manager import SaveManager
-from settings import BG
+from settings import BG, UI_ACCENT
 from systems import assets
 
 
@@ -29,7 +29,7 @@ class SavesScene(Scene):
         y = 200
         for save in self.saves:
             # Формат: Имя | Сложность | Прогресс
-            label = f"{save.hero_name} | {save.difficulty} | {int(save.progress)}%"
+            label = f"Прогресс достижений: {int(save.progress)}%"
             self.buttons.append(Button(
                 (150, y, 600, 60), label,
                 lambda s=save: self._load_game(s), font_size=20
@@ -52,17 +52,10 @@ class SavesScene(Scene):
         self._reload_saves()
 
     def _load_game(self, save):
-        from core.run_state import RunState
-        from core.scenes.game import GameScene
-
-        self.app.run_state = RunState(
-            save_id=save.slot_id,
-            hero_id=save.hero_id,
-            hero_name=save.hero_name,
-            seed=save.seed,
-            tutorial_completed=save.tutorial_completed
+        from core.scenes.character_select import CharacterSelectScene
+        self.app.scenes.switch_to(
+            CharacterSelectScene(self.app, mode=save.mode, save=save)
         )
-        self.app.scenes.switch_to(GameScene(self.app, 0))
 
     def _back(self):
         from core.scenes.menu import MenuScene
@@ -79,7 +72,7 @@ class SavesScene(Scene):
         surface.fill(BG)
         w, _ = self.app.logical_size
         font = assets.font(48)
-        title = font.render("Сохранения", True, (240, 220, 120))
+        title = font.render("Сохранения", True, UI_ACCENT)
 
         surface.blit(title, title.get_rect(center=(w // 2, 50)))
 

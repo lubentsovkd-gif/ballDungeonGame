@@ -18,7 +18,7 @@ class BaseHero:
     def __init__(self, pos, floor_y, bounds=None,
                  max_balls=MAX_BALLS, scale=SCALE_NORMAL,
                  hp=HERO_HP, max_hp=HERO_HP, ball_damage=BALL_DAMAGE,
-                 texture="heroes/swordsman.png"):
+                 texture="heroes/warrior.png"):
         self.pos = pygame.Vector2(pos)
         self.floor_y = floor_y
         self.bounds = bounds

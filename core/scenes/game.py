@@ -1,3 +1,4 @@
+import random
 import pygame
 
 from core.layout import centered_bounds
@@ -7,28 +8,45 @@ from core.scenes.widgets.dialogue_box import DialogueBox
 from entities.enemy import Enemy
 from entities.heroes import get_hero_class
 from enemies.slime_summoner import SlimeSummoner
-from levels.catalog import LEVELS, build_level
+from levels.catalog import LEVELS, ENDLESS_PRESETS, build_level
 from settings import BG, HERO_STAND_OFFSET, TILE_SIZE
 from systems import assets
 from events.tutorial import Dialogue, get_tutorial_lines
 
 
 class GameScene(Scene):
-    def __init__(self, app, level_index=0):
+    def __init__(self, app, level_index=0, endless=False):
         super().__init__(app)
+        self.endless = endless
         self.level_index = level_index
-        spec = LEVELS[level_index]
-        self.spec = spec
+        self.room_index = 0
+        self._dead = False
+        self.dialogue = None
+        self._pending_action = None
+        self._boss_first_throw_checked = False
 
+        self._load_room()
 
-        bounds = centered_bounds(app.logical_size, spec.pixel_size)
-        self.room = build_level(spec, bounds)
+    # ---------------- выбор комнаты ----------------
 
-        scale = spec.tile_size / TILE_SIZE
+    def _choose_spec(self):
+        if not self.endless:
+            return LEVELS[self.level_index]
+
+        # Детерминированный выбор на основе (seed, room_index)
+        rng = random.Random((self.app.run_state.seed, self.room_index))
+        return rng.choice(ENDLESS_PRESETS)
+
+    def _load_room(self):
+        self.spec = self._choose_spec()
+        bounds = centered_bounds(self.app.logical_size, self.spec.pixel_size)
+        self.room = build_level(self.spec, bounds)
+
+        scale = self.spec.tile_size / TILE_SIZE
         stand_offset = int(HERO_STAND_OFFSET * scale)
+        run = self.app.run_state
+        hero_cls = get_hero_class(run.hero_id or "warrior")
 
-        run = app.run_state
-        hero_cls = get_hero_class("warrior")  # в будущем отсюда можно брать run_state.hero_id
         self.hero = hero_cls(
             pos=(self.room.bounds.centerx, self.room.floor_y - stand_offset),
             floor_y=self.room.floor_y,
@@ -39,20 +57,18 @@ class GameScene(Scene):
             max_hp=run.max_hp,
             ball_damage=run.ball_damage,
         )
-
-        self.hud = Hud(self.room.bounds, run, app.logical_size)
-
+        self.hud = Hud(self.room.bounds, run, self.app.logical_size)
         self.dialogue = None
         self._dead = False
         self._pending_action = None
         self._boss_first_throw_checked = False
 
-        if self.level_index == 0:
-            # Проверяем туториал на уровне сейва
-            if not self.app.run_state.tutorial_completed:
+        # Диалоги только в сюжетных комнатах, не в endless
+        if not self.endless:
+            if self.level_index == 0 and not self.app.run_state.tutorial_completed:
                 self._enqueue_dialogue("enter_first_room")
-        elif self.level_index == 1:
-            self._enqueue_dialogue("enter_boss")
+            elif self.level_index == 1:
+                self._enqueue_dialogue("enter_boss")
 
     # --- диалоги ---
 
@@ -112,13 +128,14 @@ class GameScene(Scene):
 
         throw_ended = self.hero.update(dt, self.room)
         self.room.update(dt)
+
         if throw_ended:
             self.room.enemy_turn(hero=self.hero)
 
-            if self.level_index == 0:
-                self._enqueue_dialogue("first_enemy_turn")
-            elif self.level_index == 1:
-                if not self._boss_first_throw_checked:
+            if not self.endless:
+                if self.level_index == 0:
+                    self._enqueue_dialogue("first_enemy_turn")
+                elif self.level_index == 1 and not self._boss_first_throw_checked:
                     self._boss_first_throw_checked = True
                     hit_summoner = any(
                         isinstance(b, SlimeSummoner) for b in self.hero.throw_hits
@@ -132,14 +149,15 @@ class GameScene(Scene):
 
         if self.hero.hp <= 0:
             self._dead = True
-            if self.level_index == 1:
+            if not self.endless and self.level_index == 1:
                 self._complete_tutorial()
+            self._on_player_death()
             return
 
         if throw_ended and self._is_cleared():
-            if self.level_index == 1:
+            if not self.endless and self.level_index == 1:
                 self._complete_tutorial()
-            self._go_to_next_level()
+            self._on_room_cleared()
 
     def _is_cleared(self):
         return not any(
@@ -188,10 +206,17 @@ class GameScene(Scene):
                 center=(surface.get_width() // 2, surface.get_height() // 2)))
 
     def _complete_tutorial(self):
-        if self.app.run_state.tutorial_completed: return
+        if self.app.run_state.tutorial_completed:
+            return
 
         self.app.run_state.tutorial_completed = True
-        # Обновляем сейв
+
+        # Обновляем глобальный флаг в App и Preferences
+        self.app.tutorial_completed = True
+        self.app.prefs.tutorial_completed = True
+        self.app.prefs.save()
+
+        # Обновляем сохранение, если оно есть
         from core.save_manager import SaveManager
         saves = SaveManager.load_all()
         for s in saves:
@@ -199,3 +224,43 @@ class GameScene(Scene):
                 s.tutorial_completed = True
                 SaveManager.update_save(s)
                 break
+
+    # ---------------- смерть / перезапуск ----------------
+
+    def _on_player_death(self):
+        if self.endless:
+            self._return_to_character_select()
+        else:
+            self._return_to_menu()
+
+    def _return_to_character_select(self):
+        from core.scenes.character_select import CharacterSelectScene
+        from core.save_manager import SaveManager
+
+        # Ищем текущее сохранение по slot_id
+        save = None
+        for s in SaveManager.load_all():
+            if s.slot_id == self.app.run_state.save_id:
+                save = s
+                break
+
+        if save is None:
+            # На случай отсутствия слота — уходим в сохранения
+            from core.scenes.saves import SavesScene
+            self.app.scenes.switch_to(SavesScene(self.app))
+            return
+
+        self.app.scenes.switch_to(
+            CharacterSelectScene(self.app, mode=save.mode, save=save)
+        )
+
+    # ---------------- переход между комнатами ----------------
+
+    def _on_room_cleared(self):
+        if not self.endless:
+            self._go_to_next_level()
+            return
+
+        # Бесконечный режим: следующая комната
+        self.room_index += 1
+        self._load_room()
